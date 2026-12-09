@@ -594,7 +594,7 @@ async function checkForNew(first) {
       SUPABASE_URL + '/rest/v1/photos?select=id,url&id=gt.' + lastId + '&order=id.asc',
       { headers: { apikey: SUPABASE_KEY } }
     );
-    if (!r.ok) return;
+    if (!r.ok) { console.warn('Photo list failed:', r.status, await r.text()); return; }
     const rows = await r.json();
     if (!rows.length) return;
 
@@ -605,9 +605,8 @@ async function checkForNew(first) {
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = img.onerror = () => {
-        if (img.naturalWidth > 0) images.push(img);
+        if (img.naturalWidth > 0) images.push(img); else console.warn('Image failed to load:', row.url);
         if (--pending === 0) {
-          document.getElementById('count').textContent = readyImages().length;
           // New image(s) arrived: remake the piece with a random operation
           startExperiment();
         }
