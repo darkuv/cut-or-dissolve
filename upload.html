@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Collective Image — Contribute</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
+:root { --paper:#e9e7df; --ink:#171717; --red:#f04432; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; background:var(--paper); color:var(--ink); font-family:'Space Mono',monospace; }
+header { height:48px; padding:0 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--ink); font-size:10px; }
+main { padding:clamp(20px,5vw,65px); max-width:900px; }
+.eyebrow { font-size:10px; color:var(--red); margin-bottom:20px; }
+h1 { font-size:clamp(42px,9vw,112px); line-height:.85; letter-spacing:-.09em; font-weight:400; margin:0 0 25px; text-transform:uppercase; }
+.description { max-width:530px; font-size:11px; line-height:1.9; margin-bottom:35px; }
+.method { display:block; border:1px solid var(--ink); padding:20px; min-height:160px; max-width:420px; cursor:pointer; transition:.2s; }
+.method:hover { background:#dcd9cf; }
+.method.selected { background:var(--ink); color:var(--paper); }
+.method .number { font-size:10px; opacity:.6; }
+.method h2 { font-size:clamp(17px,3vw,25px); font-weight:400; margin:22px 0 10px; }
+.method p { font-size:10px; line-height:1.7; margin:0; word-break:break-all; }
+input[type=file] { display:none; }
+.start-row { display:flex; align-items:center; gap:25px; margin-top:30px; flex-wrap:wrap; }
+button { border:0; background:var(--red); color:#fff; font:inherit; font-size:12px; padding:17px 35px; cursor:pointer; }
+button:hover { background:var(--ink); }
+button:disabled { opacity:.4; pointer-events:none; }
+.hint { font-size:9px; line-height:1.7; opacity:.65; }
+#status { margin-top:25px; font-size:11px; line-height:1.9; }
+.hidden { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <span>THE COLLECTIVE IMAGE</span>
+  <span>CONTRIBUTE / 001</span>
+</header>
+<main>
+  <div class="eyebrow">A COLLABORATIVE IMAGE EXPERIMENT / 001</div>
+  <h1>ADD YOUR<br>IMAGE.</h1>
+  <div class="description">
+    Send one photograph to the piece. It will be cut, exchanged and
+    dissolved together with all the others, on the screen, within seconds.
+  </div>
+
+  <div id="form">
+    <label class="method" id="drop">
+      <div class="number">YOUR PHOTOGRAPH</div>
+      <h2>CHOOSE AN IMAGE</h2>
+      <p id="filename">TAP HERE TO TAKE OR SELECT A PHOTO.</p>
+      <input type="file" id="file" accept="image/*">
+    </label>
+    <div class="start-row">
+      <button id="send" disabled>SEND TO THE PIECE →</button>
+      <div class="hint">THERE IS NO ORIGINAL IMAGE AFTER THIS POINT.<br>YOUR PHOTO WILL BE PUBLIC.</div>
+    </div>
+  </div>
+
+  <div id="status"></div>
+  <div class="start-row hidden" id="again"><button id="more">ADD ANOTHER →</button></div>
+</main>
+
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const H = { apikey: SUPABASE_KEY };
+let chosen = null;
+
+$('file').addEventListener('change', e => {
+  chosen = e.target.files[0] || null;
+  $('filename').textContent = chosen ? chosen.name.toUpperCase() : 'TAP HERE TO TAKE OR SELECT A PHOTO.';
+  $('drop').classList.toggle('selected', !!chosen);
+  $('send').disabled = !chosen;
+});
+
+// Shrink the photo before upload: faster, and keeps free storage small
+function resize(file, max = 1600) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s);
+      c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? res(b) : rej(new Error('Could not process image')), 'image/jpeg', .85);
+    };
+    img.onerror = () => rej(new Error('Could not read this image'));
+    img.src = url;
+  });
+}
+
+$('send').addEventListener('click', async () => {
+  if (!chosen) return;
+  $('send').disabled = true;
+  $('status').textContent = 'DISSOLVING YOUR IMAGE INTO THE PIECE…';
+  try {
+    const blob = await resize(chosen);
+    const name = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+
+    let r = await fetch(`${SUPABASE_URL}/storage/v1/object/photos/${name}`, {
+      method: 'POST', headers: { ...H, 'Content-Type': 'image/jpeg' }, body: blob
+    });
+    if (!r.ok) throw new Error('Upload failed');
+
+    r = await fetch(`${SUPABASE_URL}/rest/v1/photos`, {
+      method: 'POST',
+      headers: { ...H, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ url: `${SUPABASE_URL}/storage/v1/object/public/photos/${name}` })
+    });
+    if (!r.ok) throw new Error('Could not register image');
+
+    $('form').classList.add('hidden');
+    $('status').innerHTML = 'YOUR IMAGE IS NOW PART OF THE PIECE.<br>LOOK AT THE SCREEN.';
+    $('again').classList.remove('hidden');
+  } catch (err) {
+    $('status').textContent = 'SOMETHING WENT WRONG: ' + err.message.toUpperCase() + '. TRY AGAIN.';
+    $('send').disabled = false;
+  }
+});
+
+$('more').addEventListener('click', () => {
+  chosen = null; $('file').value = '';
+  $('filename').textContent = 'TAP HERE TO TAKE OR SELECT A PHOTO.';
+  $('drop').classList.remove('selected');
+  $('status').textContent = '';
+  $('form').classList.remove('hidden');
+  $('again').classList.add('hidden');
+});
+</script>
+</body>
+</html>

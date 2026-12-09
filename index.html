@@ -1,0 +1,629 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Collective Image</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap');
+
+:root {
+  --paper: #e9e7df;
+  --ink: #171717;
+  --red: #f04432;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Space Mono', monospace;
+  overflow: hidden;
+}
+
+header {
+  height: 48px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--ink);
+  font-size: 10px;
+}
+
+#artwork {
+  width: 100vw;
+  height: calc(100vh - 48px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #191919;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* INTRO MENU */
+
+#menu {
+  position: fixed;
+  inset: 48px 0 0;
+  z-index: 5;
+  background: var(--paper);
+  padding: clamp(20px, 5vw, 65px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow-y: auto;
+}
+
+.eyebrow {
+  font-size: 10px;
+  color: var(--red);
+  margin-bottom: 20px;
+}
+
+h1 {
+  font-size: clamp(42px, 9vw, 112px);
+  line-height: .85;
+  letter-spacing: -.09em;
+  font-weight: 400;
+  margin: 0 0 25px;
+  text-transform: uppercase;
+}
+
+.description {
+  max-width: 530px;
+  font-size: 11px;
+  line-height: 1.9;
+  margin-bottom: 35px;
+}
+
+.methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  max-width: 850px;
+}
+
+.method {
+  border: 1px solid var(--ink);
+  padding: 20px;
+  min-height: 160px;
+  cursor: pointer;
+  transition: .2s;
+  position: relative;
+}
+
+.method:hover {
+  background: #dcd9cf;
+}
+
+.method.selected {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.method .number {
+  font-size: 10px;
+  opacity: .6;
+}
+
+.method h2 {
+  font-size: clamp(17px, 3vw, 25px);
+  font-weight: 400;
+  margin: 22px 0 10px;
+}
+
+.method p {
+  font-size: 10px;
+  line-height: 1.7;
+  max-width: 290px;
+}
+
+.start-row {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  margin-top: 30px;
+  flex-wrap: wrap;
+}
+
+#start {
+  border: 0;
+  background: var(--red);
+  color: white;
+  font: inherit;
+  padding: 17px 35px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+#start:hover {
+  background: var(--ink);
+}
+
+.hint {
+  font-size: 9px;
+  line-height: 1.7;
+  opacity: .65;
+}
+
+.hidden { display: none !important; }
+
+#toolbar {
+  position: fixed;
+  z-index: 3;
+  top: 58px;
+  left: 15px;
+  right: 15px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  color: white;
+  font-size: 10px;
+  text-shadow: 0 1px 3px black;
+}
+
+#toolbar button {
+  pointer-events: auto;
+  border: 1px solid white;
+  background: rgba(0,0,0,.5);
+  color: white;
+  font: inherit;
+  padding: 9px 13px;
+  cursor: pointer;
+}
+
+#toolbar button:hover {
+  background: white;
+  color: black;
+}
+
+#progress {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--red);
+  width: 0%;
+  z-index: 6;
+  transition: width .1s;
+}
+
+#oiia-cat {
+  position: fixed;
+  z-index: 10;
+  top: 50%;
+  left: 50%;
+  width: clamp(110px, 18vw, 220px);
+  transform: translate(-50%, -50%) scale(0);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .5s, transform .5s;
+}
+
+#oiia-cat img {
+  width: 100%;
+  display: block;
+}
+
+#oiia-cat.visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* OIIA CAT — LOADING ANIMATION */
+
+#oiia-cat.loading {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+#oiia-cat.loading img {
+  animation: oiia-spin 0.7s linear infinite;
+}
+
+@keyframes oiia-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+#waiting {
+  position: fixed;
+  inset: 48px 0 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--paper);
+  font-size: 12px;
+  line-height: 2;
+  letter-spacing: .1em;
+  pointer-events: none;
+}
+
+#contribute {
+  position: fixed;
+  z-index: 7;
+  right: 15px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 420px;
+  padding: 10px;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font-size: 12px;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+#qr img, #qr canvas { width: 160px; height: 160px; display: block; }
+
+@media(max-width:600px) {
+  .methods { grid-template-columns: 1fr; }
+  .method { min-height: 130px; }
+  #menu { justify-content: flex-start; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <span>THE COLLECTIVE IMAGE</span>
+  <span>AN EXPERIMENT IN COLLECTIVE MEMORY / 001</span>
+</header>
+
+<div id="artwork">
+  <canvas id="canvas" width="1800" height="1100"></canvas>
+</div>
+
+<div id="toolbar">
+  <span id="operationLabel">WAITING FOR THE FIRST IMAGE</span>
+</div>
+
+<div id="waiting">NO IMAGE YET.<br>SCAN THE CODE TO BEGIN.</div>
+
+<div id="progress"></div>
+
+<div id="contribute">
+  <div id="qr"></div>
+  <div>WANT TO CONTRIBUTE TO THIS PIECE RIGHT NOW?</div>
+</div>
+
+
+<div id="oiia-cat">
+  <img src="images/oiia-cat.gif" alt="OIIA cat">
+</div>
+
+<script src="config.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+
+// =======================================
+// 01 — IMAGE SOURCES
+// Add your five other image URLs below.
+// =======================================
+
+const imageURLs = [];  // all photographs now arrive through the upload page
+
+// =======================================
+// 02 — LOAD IMAGES
+// =======================================
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+const W = canvas.width;
+const H = canvas.height;
+
+let images = [];
+let selectedMode = 'cut';
+let animationId = null;
+
+function loadImages() {
+  images = imageURLs.map(url => {
+    const img = new Image();
+
+    img.onload = () => {
+      console.log("Loaded:", url);
+    };
+
+    img.onerror = () => {
+      console.warn("Could not load:", url);
+    };
+
+    img.src = url;
+
+    return img;
+  });
+}
+
+loadImages();
+
+function readyImages() {
+  return images.filter(img => img.complete && img.naturalWidth > 0);
+}
+
+// =======================================
+// 04 — IMAGE UTILITIES
+// =======================================
+
+function random(min, max) {
+  return min + Math.random() * (max - min);
+}
+
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function drawCover(img, x, y, w, h) {
+  const scale = Math.max(w / img.width, h / img.height);
+  const sw = w / scale;
+  const sh = h / scale;
+
+  const sx = random(0, Math.max(0, img.width - sw));
+  const sy = random(0, Math.max(0, img.height - sh));
+
+  ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+}
+
+// =======================================
+// 05 — CUT / EXCHANGE
+// =======================================
+
+function makeCutComposition(progress) {
+
+  ctx.fillStyle = '#e9e7df';
+  ctx.fillRect(0, 0, W, H);
+
+  const arr = readyImages();
+  const total = 110;
+  const count = Math.floor(total * progress);
+
+  const stripHeight = H / total;
+
+  for (let i = 0; i < count; i++) {
+
+    const img = pick(arr);
+
+    const y = i * stripHeight;
+    const h = stripHeight + 2;
+
+    // Random fragment of a different photograph
+    const sourceHeight = random(
+      img.height * .025,
+      img.height * .20
+    );
+
+    const sy = random(0, img.height - sourceHeight);
+    const sx = random(0, img.width * .35);
+    const sourceWidth = img.width - sx;
+
+    // Displaced horizontal position
+    const dx = random(-200, 200);
+
+    ctx.save();
+
+    ctx.beginPath();
+    ctx.rect(0, y, W, h);
+    ctx.clip();
+
+    ctx.globalAlpha = random(.75, 1);
+
+    ctx.drawImage(
+      img,
+      sx, sy, sourceWidth, sourceHeight,
+      dx, y, W + Math.abs(dx), h
+    );
+
+    ctx.restore();
+
+    // Occasional color interruption
+    if (Math.random() > .90) {
+      ctx.fillStyle = '#f04432';
+      ctx.globalAlpha = .7;
+      ctx.fillRect(random(0,W), y, random(10,100), h);
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
+// =======================================
+// 06 — DISSOLVE / REBUILD
+// =======================================
+
+function makeMosaicComposition(progress) {
+
+  ctx.fillStyle = '#e9e7df';
+  ctx.fillRect(0, 0, W, H);
+
+  const arr = readyImages();
+
+  const cols = 40;
+  const rows = 26;
+  const total = cols * rows;
+
+  const count = Math.floor(total * progress);
+
+  // Randomized order: no photograph keeps its territory
+  if (!window.tileOrder || window.tileOrder.length !== total) {
+    window.tileOrder = Array.from(
+      {length: total},
+      (_,i) => i
+    ).sort(() => Math.random() - .5);
+  }
+
+  for (let i = 0; i < count; i++) {
+
+    const index = window.tileOrder[i];
+
+    const col = index % cols;
+    const row = Math.floor(index / cols);
+
+    const x = col * (W / cols);
+    const y = row * (H / rows);
+
+    const cw = W / cols + 1;
+    const ch = H / rows + 1;
+
+    const img = pick(arr);
+
+    // A different source fragment for every tile
+    const sw = random(img.width * .05, img.width * .4);
+    const sh = random(img.height * .05, img.height * .4);
+
+    const sx = random(0, img.width - sw);
+    const sy = random(0, img.height - sh);
+
+    ctx.drawImage(
+      img,
+      sx, sy, sw, sh,
+      x, y, cw, ch
+    );
+  }
+}
+
+// =======================================
+// 07 — ANIMATION
+// =======================================
+
+function startExperiment() {
+
+    document.getElementById('oiia-cat').classList.add('loading');
+document.getElementById('oiia-cat').classList.remove('visible');
+
+  const arr = readyImages();
+
+  if (!arr.length) return;
+
+  // Each new image triggers a randomly chosen operation
+  selectedMode = Math.random() < .5 ? 'cut' : 'mosaic';
+
+  document.getElementById('waiting').classList.add('hidden');
+
+  document.getElementById('operationLabel').textContent =
+    selectedMode === 'cut'
+    ? 'OPERATION 01 / CUT & EXCHANGE'
+    : 'OPERATION 02 / DISSOLVE & REBUILD';
+
+  if (animationId) cancelAnimationFrame(animationId);
+
+  window.tileOrder = null;
+
+  const duration = 5000;
+  const startTime = performance.now();
+
+  function animate(now) {
+
+    const progress = Math.min((now - startTime) / duration, 1);
+
+    // Ease-in-out
+    const eased = progress * progress * (3 - 2 * progress);
+
+    if (selectedMode === 'cut') {
+      makeCutComposition(eased);
+    } else {
+      makeMosaicComposition(eased);
+    }
+
+    document.getElementById('progress').style.width =
+      (progress * 100) + '%';
+
+if (progress < 1) {
+  animationId = requestAnimationFrame(animate);
+} else {
+  document.getElementById('progress').style.width = '100%';
+
+  // THE FINAL REVEAL
+
+
+
+const cat = document.getElementById('oiia-cat');
+
+cat.classList.remove('loading');
+
+setTimeout(() => {
+  cat.classList.add('visible');
+}, 100);
+
+
+}
+
+
+
+  }
+
+
+
+  animationId = requestAnimationFrame(animate);
+}
+
+// =======================================
+// 09 — LIVE CONTRIBUTIONS
+// Polls Supabase every 5s, asking only for rows newer than the last
+// one seen. Nothing new = an almost empty response.
+// =======================================
+
+let lastId = 0;
+
+new QRCode(document.getElementById('qr'), {
+  text: new URL('upload.html', location.href).href,
+  width: 160, height: 160,
+  colorDark: '#171717', colorLight: '#e9e7df'
+});
+
+async function checkForNew(first) {
+  try {
+    const r = await fetch(
+      SUPABASE_URL + '/rest/v1/photos?select=id,url&id=gt.' + lastId + '&order=id.asc',
+      { headers: { apikey: SUPABASE_KEY } }
+    );
+    if (!r.ok) return;
+    const rows = await r.json();
+    if (!rows.length) return;
+
+    lastId = rows[rows.length - 1].id;
+    let pending = rows.length;
+
+    rows.forEach(row => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = img.onerror = () => {
+        if (img.naturalWidth > 0) images.push(img);
+        if (--pending === 0) {
+          document.getElementById('count').textContent = readyImages().length;
+          // New image(s) arrived: remake the piece with a random operation
+          startExperiment();
+        }
+      };
+      img.src = row.url;
+    });
+  } catch (e) {
+    console.warn('Live check failed', e);
+  }
+}
+
+if (!SUPABASE_URL.includes('YOUR-PROJECT')) {
+  checkForNew(true);
+  setInterval(checkForNew, 5000);
+}
+
+</script>
+</body>
+</html>
