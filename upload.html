@@ -22,7 +22,7 @@ h1 { font-size:clamp(42px,9vw,112px); line-height:.85; letter-spacing:-.09em; fo
 .method p { font-size:10px; line-height:1.7; margin:0; }
 #filename { word-break:break-all; }
 .methods { display:grid; grid-template-columns:1fr 1fr; gap:12px; max-width:850px; margin-top:35px; }
-.methods .method { max-width:none; min-height:160px; }
+.methods .method { max-width:none; min-height:133px; }
 .methods .eyebrow { grid-column:1 / -1; margin:0 0 -4px; }
 @media(max-width:600px) { .methods { grid-template-columns:1fr; } }
 input[type=file] { display:none; }
@@ -45,7 +45,7 @@ button:disabled { opacity:.4; pointer-events:none; }
   <h1>ADD YOUR<br>IMAGE.</h1>
   <div class="description">
     Send one photograph to the piece. Choose how it will be transformed,
-    together with all the others, on the screen, within seconds.
+    together with all the previously uploaded images, on the screen, within seconds.
   </div>
 
   <div id="form">
@@ -60,14 +60,13 @@ button:disabled { opacity:.4; pointer-events:none; }
       <div class="eyebrow">CHOOSE YOUR OPERATION:</div>
       <div class="method selected" data-mode="cut">
         <div class="number">01 / OPERATION</div>
-        <h2>CUT / EXCHANGE</h2>
-        <p>Break the photographs into horizontal fragments. Exchange pieces between different images. Displace, overlap and rearrange.</p>
+        <h2>Horizontal slices</h2>
+        
       </div>
       <div class="method" data-mode="mosaic">
         <div class="number">02 / OPERATION</div>
-        <h2>DISSOLVE / REBUILD</h2>
-        <p>Break the photographs into hundreds of small pieces. Shuffle and reconstruct everything into one collective mosaic.</p>
-      </div>
+        <h2>Square pixels</h2>
+        
     </div>
     <div class="start-row">
       <button id="send" disabled>SEND TO THE ARTWORK →</button>
