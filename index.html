@@ -285,8 +285,7 @@ h1 {
 <body>
 
 <header>
-  <span>THE COLLECTIVE IMAGE: ARTWORK BY DARIA KUVSHINOVA AND... MAYBE YOU?</span>
-  <span>AN EXPERIMENT IN COLLECTIVE MEMORY / 001</span>
+  <span STYLE="    FONT-SIZE: 2EM;">THE COLLECTIVE IMAGE: ARTWORK BY DARIA KUVSHINOVA AND... MAYBE YOU?</span>
 </header>
 
 <div id="artwork">
@@ -304,10 +303,9 @@ h1 {
 <div id="contribute">
   <div id="qr">
 
-  <div>ADD PHOTO RIGHT NOW:</div>
-
+      <div>ADD PHOTO RIGHT NOW:</div>
   </div>
-  
+  <!-- <div>WANT TO CONTRIBUTE TO THIS PIECE RIGHT NOW?</div> -->
 </div>
 
 
@@ -507,7 +505,7 @@ function makeMosaicComposition(progress) {
 // 07 — ANIMATION
 // =======================================
 
-function startExperiment() {
+function startExperiment(forcedMode) {
 
     document.getElementById('oiia-cat').classList.add('loading');
 document.getElementById('oiia-cat').classList.remove('visible');
@@ -516,15 +514,17 @@ document.getElementById('oiia-cat').classList.remove('visible');
 
   if (!arr.length) return;
 
-  // Each new image triggers a randomly chosen operation
-  selectedMode = Math.random() < .5 ? 'cut' : 'mosaic';
+  // The contributor's chosen operation (random if none was given)
+  selectedMode = (forcedMode === 'cut' || forcedMode === 'mosaic')
+    ? forcedMode
+    : (Math.random() < .5 ? 'cut' : 'mosaic');
 
   document.getElementById('waiting').classList.add('hidden');
 
   document.getElementById('operationLabel').textContent =
     selectedMode === 'cut'
-    ? 'OPERATION 01 / CUT & EXCHANGE / ARTWORK BY DARIA KUVSHINOVA AND... MAYBE YOU?'
-    : 'OPERATION 02 / DISSOLVE & REBUILD / ARTWORK BY DARIA KUVSHINOVA AND... MAYBE YOU?';
+    ? 'OPERATION 01 / CUT & EXCHANGE'
+    : 'OPERATION 02 / DISSOLVE & REBUILD';
 
   if (animationId) cancelAnimationFrame(animationId);
 
@@ -595,7 +595,7 @@ new QRCode(document.getElementById('qr'), {
 async function checkForNew(first) {
   try {
     const r = await fetch(
-      SUPABASE_URL + '/rest/v1/photos?select=id,url&id=gt.' + lastId + '&order=id.asc',
+      SUPABASE_URL + '/rest/v1/photos?select=id,url,mode&id=gt.' + lastId + '&order=id.asc',
       { headers: { apikey: SUPABASE_KEY } }
     );
     if (!r.ok) { console.warn('Photo list failed:', r.status, await r.text()); return; }
@@ -603,6 +603,7 @@ async function checkForNew(first) {
     if (!rows.length) return;
 
     lastId = rows[rows.length - 1].id;
+    const chosenMode = rows[rows.length - 1].mode;  // operation chosen by the latest contributor
     let pending = rows.length;
 
     rows.forEach(row => {
@@ -611,8 +612,8 @@ async function checkForNew(first) {
       img.onload = img.onerror = () => {
         if (img.naturalWidth > 0) images.push(img); else console.warn('Image failed to load:', row.url);
         if (--pending === 0) {
-          // New image(s) arrived: remake the piece with a random operation
-          startExperiment();
+          // New image(s) arrived: remake the piece with the operation the contributor chose
+          startExperiment(chosenMode);
         }
       };
       img.src = row.url;
